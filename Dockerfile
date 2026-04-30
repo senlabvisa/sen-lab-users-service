@@ -18,7 +18,7 @@ RUN pnpm build
 
 # === Runner ===
 FROM node:20-alpine
-RUN apk add --no-cache bash openssl
+RUN apk add --no-cache bash openssl postgresql16-client
 RUN corepack enable
 WORKDIR /workspace/sen-lab-users-service
 
