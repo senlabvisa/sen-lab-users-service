@@ -152,6 +152,62 @@ export class UsersService {
     return { newPassword: password };
   }
 
+  /**
+   * Inscription publique (mode démo, sans authentification).
+   *
+   * Crée un compte student avec un identifier auto-généré au format
+   * `demo/<slug>-<suffix>` à partir du nom complet. Si l'identifier
+   * est déjà pris, retente avec un nouveau suffix.
+   *
+   * Note de sécurité : pas de validation email, pas de CAPTCHA, pas de
+   * rate limit. Mode démo public.
+   */
+  async register(input: { fullName: string; password: string }): Promise<UserDto> {
+    if (!input.fullName || input.fullName.trim().length < 2) {
+      throw new ConflictException('Nom complet trop court');
+    }
+    if (!input.password || input.password.length < 6) {
+      throw new ConflictException('Mot de passe trop court (min 6)');
+    }
+
+    const slug = input.fullName
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 24) || 'eleve';
+
+    const passwordHash = await argon2.hash(input.password);
+
+    // Retente jusqu'à 5 fois avec suffix aléatoire en cas de collision
+    let lastError: unknown = null;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const suffix = randomBytes(2).toString('hex');
+      const identifier = `demo/${slug}-${suffix}`;
+      try {
+        const user = await this.prisma.user.create({
+          data: {
+            identifier,
+            fullName: input.fullName.trim(),
+            role: 'student' as PrismaRole,
+            passwordHash,
+          },
+        });
+        return this.toDto(user);
+      } catch (err) {
+        if ((err as { code?: string }).code === 'P2002') {
+          lastError = err;
+          continue;
+        }
+        throw err;
+      }
+    }
+    throw new ConflictException(
+      `Impossible de générer un identifier unique pour "${input.fullName}". Réessaie.`,
+    );
+  }
+
   private toDto(u: UserRow): UserDto {
     return {
       id: u.id,

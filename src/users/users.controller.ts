@@ -31,6 +31,19 @@ export class UsersController {
     return { status: 'ok', service: 'users-service' };
   }
 
+  /**
+   * Inscription publique — création d'un compte student auto-géré.
+   *
+   * Mode démo : pas d'authentification requise. Crée un user avec un
+   * identifier auto-généré (`demo/<slug>-<hex>`) et le rôle student.
+   *
+   * À sécuriser pour la prod : CAPTCHA, rate limit, email verification.
+   */
+  @Post('register')
+  register(@Body() input: { fullName: string; password: string }): Promise<UserDto> {
+    return this.users.register(input);
+  }
+
   @Get('me')
   @UseGuards(AuthGuard('jwt'))
   async me(@Req() req: { user: { userId: string } }) {
