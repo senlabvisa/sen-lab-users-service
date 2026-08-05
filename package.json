@@ -1,6 +1,7 @@
 {
   "name": "@senlabvisa/users-service",
   "version": "0.1.0",
+  "packageManager": "pnpm@9.15.9",
   "private": true,
   "scripts": {
     "build": "nest build",
