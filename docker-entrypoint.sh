@@ -14,10 +14,15 @@ npx --no-install prisma db push --skip-generate --accept-data-loss || {
 # Ce schema est gere par schools-service. On attend qu'il soit pret avant de seed.
 if [ -f "prisma/seed.ts" ]; then
   echo "[entrypoint] users-service: waiting for schools_svc schema..."
+  # On se connecte avec DATABASE_URL, la seule variable fournie au conteneur.
+  # (L'ancienne version lisait POSTGRES_USER/PASSWORD/DB, absentes : la requête
+  # échouait en silence et la boucle attendait toujours 60 s complètes avant de
+  # démarrer le serveur.) psql refuse le paramètre Prisma `?schema=` : on le retire.
+  PG_URL="${DATABASE_URL%%\?*}"
   attempts=0
   max_attempts=30
   while [ $attempts -lt $max_attempts ]; do
-    if PGPASSWORD="$POSTGRES_PASSWORD" psql -h postgres -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+    if psql "$PG_URL" \
         -tAc "SELECT 1 FROM information_schema.tables WHERE table_schema = 'schools_svc' AND table_name = 'schools' LIMIT 1;" 2>/dev/null | grep -q 1; then
       echo "[entrypoint] schools_svc.schools is ready."
       break
