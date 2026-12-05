@@ -29,7 +29,9 @@ COPY --from=builder /workspace/sen-lab-users-service/prisma ./prisma
 COPY --from=builder /workspace/sen-lab-users-service/package.json ./
 
 COPY sen-lab-users-service/docker-entrypoint.sh /docker-entrypoint.sh
-RUN chmod +x /docker-entrypoint.sh
+# Retire d'éventuels CR (clone fait sous Windows avant l'ajout de .gitattributes) :
+# un script en CRLF fait planter le conteneur au démarrage.
+RUN sed -i 's/\r$//' /docker-entrypoint.sh && chmod +x /docker-entrypoint.sh
 
 EXPOSE 3002
 ENTRYPOINT ["/docker-entrypoint.sh"]

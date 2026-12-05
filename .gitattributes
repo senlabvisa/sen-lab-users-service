@@ -1,0 +1,6 @@
+# Fins de ligne LF dans le dépôt ET à chaque clonage, quel que soit le système.
+# Indispensable : docker-entrypoint.sh est exécuté dans un conteneur Linux. Avec
+# les fins de ligne Windows (CRLF, que Git pour Windows applique par défaut), le
+# service plante au démarrage : « exec /docker-entrypoint.sh: no such file or directory ».
+* text=auto eol=lf
+*.sh text eol=lf
